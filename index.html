@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>M3 Ultra Local-LLM Server — Setup Runbook</title>
+<style>
+  :root{
+    --bg:#0d1117; --bg2:#11161f; --panel:#161c26; --panel2:#1b2230;
+    --ink:#e6edf3; --ink2:#9aa7b5; --line:#283142;
+    --accent:#6ea8fe; --accent2:#7ee787; --warn:#f0b450; --bad:#ff7b72; --good:#56d364;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    line-height:1.6; font-size:16px;
+    -webkit-text-size-adjust:100%; -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none;
+    overscroll-behavior:none;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:24px 18px 96px; padding-left:max(18px,env(safe-area-inset-left)); padding-right:max(18px,env(safe-area-inset-right));}
+  header.hero{
+    border:1px solid var(--line); border-radius:14px; padding:22px 22px 18px;
+    background:linear-gradient(160deg,#141b27,#0f141d);
+    margin-bottom:22px;
+  }
+  .hero h1{margin:0 0 6px; font-size:1.7rem; letter-spacing:-.01em}
+  .hero p{margin:4px 0; color:var(--ink2)}
+  .tagrow{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  .tag{font-family:var(--mono); font-size:.74rem; padding:4px 9px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--ink2)}
+  .tag.ok{color:var(--good); border-color:#1f6f3a}
+  .tag.acc{color:var(--accent); border-color:#27466f}
+
+  h2{margin:34px 0 12px; font-size:1.32rem; letter-spacing:-.01em; scroll-margin-top:14px}
+  h2 .num{color:var(--accent); font-family:var(--mono); font-size:.95rem; margin-right:8px}
+  h3{margin:22px 0 8px; font-size:1.06rem}
+  p{margin:10px 0}
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+  ul,ol{padding-left:22px; margin:10px 0}
+  li{margin:5px 0}
+  strong{color:#fff}
+  code{font-family:var(--mono); font-size:.86em; background:#0a0e14; border:1px solid var(--line); padding:1px 5px; border-radius:5px; color:#cfe3ff}
+
+  .toc{border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:14px 18px; margin-bottom:8px}
+  .toc h4{margin:0 0 8px; font-size:.8rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink2)}
+  .toc ol{margin:0; padding-left:20px; columns:2; -webkit-columns:2; column-gap:24px}
+  .toc li{margin:3px 0; break-inside:avoid}
+  @media (max-width:620px){ .toc ol{columns:1; -webkit-columns:1} }
+
+  .card{border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:2px 18px; margin:14px 0}
+  .note{border-left:3px solid var(--accent); background:var(--panel2); padding:10px 14px; border-radius:0 8px 8px 0; margin:14px 0}
+  .note.warn{border-left-color:var(--warn)}
+  .note.bad{border-left-color:var(--bad)}
+  .note.good{border-left-color:var(--good)}
+  .note p:first-child{margin-top:0} .note p:last-child{margin-bottom:0}
+  .lbl{font-family:var(--mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.1em; display:inline-block; margin-bottom:4px}
+  .lbl.warn{color:var(--warn)} .lbl.bad{color:var(--bad)} .lbl.good{color:var(--good)} .lbl.acc{color:var(--accent)}
+  .conf{font-family:var(--mono); font-size:.74rem; color:var(--warn); white-space:nowrap}
+
+  .codewrap{position:relative; margin:12px 0}
+  pre{
+    background:#0a0e14; border:1px solid var(--line); border-radius:10px;
+    padding:14px 14px; overflow-x:auto; margin:0;
+    -webkit-overflow-scrolling:touch;
+  }
+  pre code{background:none; border:none; padding:0; color:#d7e3f4; font-size:.84rem; line-height:1.55; white-space:pre}
+  .cmt{color:#5d6b7d}
+  .copybtn{
+    position:absolute; top:8px; right:8px; font-family:var(--mono); font-size:.68rem;
+    background:var(--panel2); color:var(--ink2); border:1px solid var(--line);
+    border-radius:6px; padding:4px 8px; cursor:pointer; touch-action:manipulation;
+  }
+  .copybtn:active{background:var(--accent); color:#06101f}
+
+  table{width:100%; border-collapse:collapse; margin:14px 0; font-size:.9rem; display:block; overflow-x:auto; -webkit-overflow-scrolling:touch}
+  th,td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top}
+  th{background:var(--panel2); color:#fff; font-weight:600}
+  tr:nth-child(even) td{background:#10151d}
+
+  details{border:1px solid var(--line); border-radius:10px; background:var(--panel); margin:12px 0; overflow:hidden}
+  details>summary{
+    cursor:pointer; padding:12px 16px; font-weight:600; list-style:none;
+    background:var(--panel2); touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  }
+  details>summary::-webkit-details-marker{display:none}
+  details>summary::before{content:"▸ "; color:var(--accent); font-family:var(--mono)}
+  details[open]>summary::before{content:"▾ "}
+  details>summary:hover{color:#fff}
+  .detbody{padding:2px 16px 8px}
+
+  .step{counter-reset:none}
+  .pill{display:inline-block; font-family:var(--mono); font-size:.72rem; background:#06101f; border:1px solid #27466f; color:var(--accent); border-radius:6px; padding:2px 7px; margin-right:6px}
+  hr{border:none; border-top:1px solid var(--line); margin:30px 0}
+  .footer{color:var(--ink2); font-size:.85rem; margin-top:30px}
+  .kbd{font-family:var(--mono); font-size:.8em; background:var(--panel2); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:1px 6px}
+  .ascii{font-family:var(--mono); font-size:.78rem; color:#bcd; white-space:pre; line-height:1.35; overflow-x:auto; display:block; background:#0a0e14; border:1px solid var(--line); border-radius:10px; padding:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>M3 Ultra Local-LLM Server — Setup Runbook</h1>
+  <p>Mac Studio M3 Ultra · 80-core GPU · <strong>256&nbsp;GB</strong> unified memory · headless LAN inference server</p>
+  <p style="font-size:.9rem">Built for Jason — <span style="color:var(--ink2)">June 2026</span>. Goal: the fastest Apple-Silicon stack (MLX) serving the smartest model that fits, with a huge usable context window, feeding the Nous <strong>Hermes</strong> agent and Home&nbsp;Assistant.</p>
+  <div class="tagrow">
+    <span class="tag acc">Framework: MLX</span>
+    <span class="tag acc">Server: vllm-mlx (OSS)</span>
+    <span class="tag ok">Workhorse: Qwen3.6-35B-A3B</span>
+    <span class="tag">Standby: Qwen3.5-397B-A17B</span>
+    <span class="tag">OpenAI-compatible API</span>
+  </div>
+</header>
+
+<div class="note warn">
+  <span class="lbl warn">read this first</span>
+  <p>Some claims here carry a confidence tag like <span class="conf">Conf(7/10)</span> — that flags things I could not verify to a clean 10/10 this round (fast-moving software, vendor benchmarks, or flags that change between releases). Where a command may have shifted, I tell you to confirm with <code>--help</code>. Everything is current as of <strong>June 2026</strong>; re-check version-specific bits before you run them.</p>
+</div>
+
+<div class="toc">
+  <h4>The path</h4>
+  <ol>
+    <li><a href="#why">Why this stack (the 60-second version)</a></li>
+    <li><a href="#reality">The one hardware truth that drives everything</a></li>
+    <li><a href="#arch">Target architecture</a></li>
+    <li><a href="#p1">Phase 1 — Base macOS for a headless server</a></li>
+    <li><a href="#p2">Phase 2 — Install the serving stack</a></li>
+    <li><a href="#p3">Phase 3 — Download the models</a></li>
+    <li><a href="#p4">Phase 4 — Launch &amp; smoke-test</a></li>
+    <li><a href="#p5">Phase 5 — Run 24/7 + VRAM tuning</a></li>
+    <li><a href="#p6">Phase 6 — The two-model strategy</a></li>
+    <li><a href="#p7">Phase 7 — Connect Hermes</a></li>
+    <li><a href="#p8">Phase 8 — Connect Home Assistant</a></li>
+    <li><a href="#p9">Phase 9 — Security &amp; remote access</a></li>
+    <li><a href="#diag">Claude Code on the Mac (diagnosis)</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+    <li><a href="#refs">Sources</a></li>
+  </ol>
+</div>
+
+<!-- ============================================================= -->
+<h2 id="why"><span class="num">00</span>Why this stack</h2>
+<div class="card">
+<ul>
+  <li><strong>MLX, not Ollama.</strong> MLX is Apple's own framework and runs ~15–50% faster than llama.cpp / Ollama on Apple Silicon. Ollama only added an <em>optional</em> MLX backend in v0.19 — by default it does not use it. <span class="conf">Conf(8/10)</span></li>
+  <li><strong>vllm-mlx as the server</strong> (Apache-2.0, open source — matches your values). It does continuous batching, OpenAI <em>and</em> Anthropic APIs, tool-calling parsers, paged + SSD-tiered KV cache, and a multi-model registry. The bare <code>mlx_lm.server</code> is <em>rejected</em> here: it has a documented bug where responses leak between concurrent requests (GitHub #965) — fatal for a box serving Hermes + Home Assistant + sims at once.</li>
+  <li><strong>Qwen3.6-35B-A3B as the daily workhorse.</strong> Its hybrid <em>Gated-DeltaNet</em> attention keeps the KV cache tiny, so it gives you a genuinely usable 256k–1M context — which is exactly your "I keep running out of context" problem. Only 3B active params → fast even at long context. And its benchmarks (SWE-bench Verified 73.4, GPQA 86, LiveCodeBench 80.4) are frontier-grade for agentic work. <span class="conf">Conf(6/10) on the vendor benchmarks holding up in the real world</span></li>
+  <li><strong>Qwen3.5-397B-A17B on standby</strong> for the rare time you want maximum raw depth on a bounded-context problem and will accept the slow crawl.</li>
+</ul>
+</div>
+
+<!-- ============================================================= -->
+<h2 id="reality"><span class="num">01</span>The one hardware truth that drives everything</h2>
+<div class="note bad">
+  <span class="lbl bad">internalize this</span>
+  <p>On Apple Silicon, the limit on huge context is <strong>not your 256&nbsp;GB of RAM — it's prompt-processing time</strong> (time-to-first-token). Feeding a giant prompt means <strong>minutes of waiting before the first output token</strong>, and it gets dramatically worse with bigger models. The "smartest" model gives you the <em>worst</em> long-context experience. That is why your daily driver is the small-active hybrid model, not the 397B. <span class="conf">Conf(8/10)</span></p>
+</div>
+
+<p>Real M3 Ultra numbers from the MLX project's systematic benchmark:</p>
+<table>
+  <thead><tr><th>Measurement</th><th>1K ctx</th><th>32K ctx</th><th>128K ctx</th></tr></thead>
+  <tbody>
+    <tr><td>Qwen-32B Q4 — generation speed</td><td>31 tok/s</td><td>19 tok/s</td><td><strong>8.5 tok/s</strong></td></tr>
+    <tr><td>Llama-405B Q4 — generation speed</td><td>2.9 tok/s</td><td>2.5 tok/s</td><td>2.1 tok/s</td></tr>
+    <tr><td>Time-to-first-token vs 1K baseline</td><td>—</td><td>+21%</td><td><strong>+55%</strong></td></tr>
+    <tr><td>Llama-405B TTFT at 32K context</td><td colspan="3"><strong>≈ 10.3 minutes</strong> before the first token</td></tr>
+  </tbody>
+</table>
+<p>Takeaways: generation slows ~3–4× from short to long context even on a 32B model; and a big dense-ish model at long context is essentially unusable interactively. The hybrid-attention Qwen3.6 sidesteps the memory half of this (tiny KV cache) but you still pay prefill time — so keep the workhorse small and fast.</p>
+
+<details>
+<summary>What about DeepSeek / Kimi K2 — the absolute frontier open models?</summary>
+<div class="detbody">
+<p>Off the table on a 256&nbsp;GB box. DeepSeek V3-class 671B at 4-bit peaks around <strong>400–466&nbsp;GB</strong> of memory — Apple shipped the 512&nbsp;GB Studio specifically for that. Kimi K2 (≈1T) is even larger. Your 256&nbsp;GB ceiling for a single model is the ~355–400B MoE class (GLM-4.7, Qwen3.5-397B) at 4-bit. <span class="conf">Conf(8/10)</span></p>
+</div>
+</details>
+
+<!-- ============================================================= -->
+<h2 id="arch"><span class="num">02</span>Target architecture</h2>
+<span class="ascii">   Other machines on your LAN                    Mac Studio M3 Ultra (256 GB) — headless
+ ┌─────────────────────────────┐               ┌─────────────────────────────────────────┐
+ │  Arch workstation            │   HTTP        │  vllm-mlx  (launchd service, 24/7)        │
+ │   └ Hermes agent ────────────┼──────────────▶│   :8000  /v1/chat/completions  (OpenAI)   │
+ │  Home Assistant VM           │   OpenAI API  │   ├─ WORKHORSE  Qwen3.6-35B-A3B  (8-bit)  │
+ │   └ Extended OpenAI Conv. ───┼──────────────▶│   │     ~38 GB · 262k ctx · always on     │
+ │  Agent simulations / scripts │               │   └─ STANDBY   Qwen3.5-397B-A17B (nvfp4)  │
+ │   └ any OpenAI SDK ──────────┼──────────────▶│         ~200 GB · load on demand (swap)   │
+ └─────────────────────────────┘               └─────────────────────────────────────────┘
+        api-key: Bearer &lt;KEY&gt;                         bind 0.0.0.0 · firewall to LAN/Tailscale</span>
+
+<table>
+  <thead><tr><th>Role</th><th>Model (HF repo)</th><th>~Footprint</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Workhorse</strong><br>(always on)</td><td><code>mlx-community/Qwen3.6-35B-A3B-8bit</code></td><td>~38&nbsp;GB</td><td>Hybrid attn → tiny KV cache → usable 262k–1M context. 3B active → fast. Native tool-calling. The everyday brain.</td></tr>
+    <tr><td><strong>Standby</strong><br>(on demand)</td><td><code>mlx-community/Qwen3.5-397B-A17B-nvfp4</code></td><td>~200&nbsp;GB</td><td>Max depth for hard, short-context problems. Mutually exclusive in RAM with the workhorse (see Phase&nbsp;6).</td></tr>
+    <tr><td><em>Optional coexisting mid-tier</em></td><td><code>Qwen3.5-122B-A10B</code> 4-bit</td><td>~65&nbsp;GB</td><td>Can sit alongside the 35B (≈105&nbsp;GB total) so a "smarter" model is always available without a swap.</td></tr>
+  </tbody>
+</table>
+<div class="note"><span class="lbl acc">verified</span><p>I confirmed these MLX repos exist on Hugging Face this round: <code>mlx-community/Qwen3.6-35B-A3B-8bit</code> (also <code>-4bit</code>, <code>-4bit-DWQ</code>), and <code>mlx-community/Qwen3.5-397B-A17B-nvfp4</code>. A GLM-4.7 MLX build also exists (<code>mlx-community/GLM-4.7-8bit-gs32</code>) if you'd rather use GLM as the standby — vllm-mlx even ships a <code>glm47</code> tool-call parser. <span class="conf">Conf(9/10) they exist; Conf(6/10) on exact current "best" quant — skim the repo's files before downloading.</span></p></div>
+
+<!-- ============================================================= -->
+<h2 id="p1"><span class="num">03</span>Phase 1 — Base macOS for a headless server</h2>
+<p>You'll do the first-boot setup (Apple ID optional — you can skip it; create a local <strong>admin</strong> account). Then everything below is Terminal (<span class="kbd">⌘+Space</span> → "Terminal"). Since you live in Linux, the shell is <code>zsh</code> by default and most GNU tools differ slightly — I've used macOS-native commands.</p>
+
+<h3>1.1 — Update, name the machine, enable SSH</h3>
+<div class="codewrap"><pre><code><span class="cmt"># Install all macOS updates first (or use System Settings &gt; General &gt; Software Update)</span>
+sudo softwareupdate -ia
+
+<span class="cmt"># Give it a stable hostname (shows up on your LAN as m3-llm.local via Bonjour)</span>
+sudo scutil --set HostName    m3-llm
+sudo scutil --set LocalHostName m3-llm
+sudo scutil --set ComputerName  m3-llm
+
+<span class="cmt"># Enable SSH (System Settings &gt; General &gt; Sharing &gt; Remote Login also works)</span>
+sudo systemsetup -setremotelogin on</code></pre></div>
+
+<h3>1.2 — Never sleep (a server that naps is useless)</h3>
+<div class="codewrap"><pre><code><span class="cmt"># Mac Studio is a desktop: disable system / disk / display sleep</span>
+sudo pmset -a sleep 0 disksleep 0 displaysleep 0
+<span class="cmt"># Optional: auto-restart after a power loss</span>
+sudo pmset -a autorestart 1
+<span class="cmt"># Verify</span>
+pmset -g</code></pre></div>
+<div class="note"><span class="lbl acc">tip</span><p>Also turn on <strong>auto-login</strong> for the admin user (System Settings → Users &amp; Groups → Automatically log in). MLX inference needs a logged-in GUI session for full Metal/GPU access — a pure pre-login SSH session can be GPU-limited. <span class="conf">Conf(6/10) — verify by checking GPU use in Activity Monitor once running.</span></p></div>
+
+<h3>1.3 — Static address</h3>
+<p>Give the Mac a fixed IP so your clients never lose it. Easiest: a <strong>DHCP reservation</strong> on your router keyed to the Mac's MAC address (you already run your own network). Or set a manual IP in System Settings → Network. Pick something memorable, e.g. <code>10.0.0.60</code>. The guide assumes <code>10.0.0.60</code> — substitute yours.</p>
+
+<h3>1.4 — Toolchain: Xcode CLT, Homebrew, uv</h3>
+<div class="note"><span class="lbl">what we're installing &amp; why</span>
+<p><strong>Xcode Command Line Tools</strong> — compilers/git that almost everything needs. <strong>Homebrew</strong> — the macOS package manager (your "apt"). <strong>uv</strong> (Astral) — a fast, clean, isolated Python tool/venv manager; we use it so the LLM server never pollutes system Python. All three are standard, open, and reversible.</p></div>
+<div class="codewrap"><pre><code><span class="cmt"># 1) Xcode command-line tools (a GUI prompt pops up — accept it)</span>
+xcode-select --install
+
+<span class="cmt"># 2) Homebrew</span>
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+<span class="cmt"># Then add brew to your PATH (Apple Silicon path shown; the installer prints the exact line)</span>
+echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' &gt;&gt; ~/.zprofile
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+<span class="cmt"># 3) uv — isolated Python toolchain</span>
+curl -LsSf https://astral.sh/uv/install.sh | sh</code></pre></div>
+
+<!-- ============================================================= -->
+<h2 id="p2"><span class="num">04</span>Phase 2 — Install the serving stack</h2>
+<div class="note"><span class="lbl">install plan</span><p><strong>vllm-mlx</strong> (Apache-2.0): the OpenAI/Anthropic-compatible MLX inference server. Pulls in MLX + FastAPI + tokenizers. Python 3.10+. We install it as an isolated <code>uv</code> tool so it's a single self-contained command you can remove with one line later.</p></div>
+<div class="codewrap"><pre><code><span class="cmt"># Recommended: install as an isolated tool</span>
+uv tool install vllm-mlx
+
+<span class="cmt"># Confirm it's on PATH and see the REAL, current flags for your installed version</span>
+vllm-mlx --version
+vllm-mlx serve --help        <span class="cmt"># ← trust this over any guide; flags evolve</span></code></pre></div>
+<div class="note warn"><span class="lbl warn">maturity check</span><p>vllm-mlx is real and capable but still <strong>evolving</strong> (v0.3.0, May 2026). Two things to confirm with <code>--help</code> on your install: (1) that it loads the large MoE repos above — its README example uses a 30B; the <code>--moe-top-k</code> flag implies larger MoE works, but verify; (2) the exact context-window flag. If it fights you on the 397B, fall back to LM Studio (below) for that model. <span class="conf">Conf(6/10) on large-MoE smoothness.</span></p></div>
+
+<details>
+<summary>Fallback / alternative: LM Studio headless (<code>llmster</code>) — closed source, rock-solid</summary>
+<div class="detbody">
+<p>If you want a guaranteed-working path or vllm-mlx misbehaves on the 397B, LM Studio's headless daemon <code>llmster</code> (v0.4+) is the turnkey option: it auto-selects MLX, does parallel requests, exposes the same <code>/v1</code> endpoints, and has the broadest model support. The trade-off is it's <strong>not open source</strong>.</p>
+<div class="codewrap"><pre><code><span class="cmt"># Install the LM Studio app, then enable headless mode + run-at-login in its settings.</span>
+brew install --cask lm-studio
+<span class="cmt"># Use the in-app Developer tab to download a model and start the server (port 1234),</span>
+<span class="cmt"># or drive the daemon from the `lms` CLI it installs:</span>
+lms server start --port 1234
+lms ls                       <span class="cmt"># list local models</span></code></pre></div>
+<p>Then everything downstream (Hermes, HA) just points at <code>http://10.0.0.60:1234/v1</code> instead of <code>:8000</code>.</p>
+</div>
+</details>
+
+<details>
+<summary>Also useful: bare <code>mlx-lm</code> for quick tests &amp; converting/quantizing your own models</summary>
+<div class="detbody">
+<p>Don't use <code>mlx_lm.server</code> as your production multi-client server (concurrency leak bug). But the <code>mlx-lm</code> package is handy for one-off generation and for making your own quant if a repo doesn't have the bit-width you want.</p>
+<div class="codewrap"><pre><code>uv tool install mlx-lm
+<span class="cmt"># One-off generate (single user, fine for testing a model quickly)</span>
+mlx_lm.generate --model mlx-community/Qwen3.6-35B-A3B-8bit --prompt "hello" --max-tokens 100
+<span class="cmt"># Make your own 6-bit quant from the original weights, for example:</span>
+mlx_lm.convert --hf-path Qwen/Qwen3.6-35B-A3B -q --q-bits 6 --mlx-path ./Qwen3.6-6bit</code></pre></div>
+</div>
+</details>
+
+<!-- ============================================================= -->
+<h2 id="p3"><span class="num">05</span>Phase 3 — Download the models</h2>
+<p>Use the Hugging Face CLI. The workhorse is ~38&nbsp;GB; the standby 397B is <strong>~200&nbsp;GB</strong> — make sure you have the disk space (the 256&nbsp;GB Studio's internal SSD may be tight; an external NVMe over Thunderbolt is fine for model storage).</p>
+<div class="codewrap"><pre><code>uv tool install huggingface_hub
+
+<span class="cmt"># Workhorse — grab this first and get the whole pipeline working before the big one</span>
+hf download mlx-community/Qwen3.6-35B-A3B-8bit \
+  --local-dir ~/models/Qwen3.6-35B-A3B-8bit
+
+<span class="cmt"># Standby (LARGE ~200 GB — do this overnight)</span>
+hf download mlx-community/Qwen3.5-397B-A17B-nvfp4 \
+  --local-dir ~/models/Qwen3.5-397B-A17B-nvfp4</code></pre></div>
+<div class="note"><span class="lbl acc">note</span><p>Older docs say <code>huggingface-cli download</code>; the current binary is <code>hf</code>. If <code>hf</code> isn't found, use <code>huggingface-cli download ...</code> with the same args. You can also pass the repo name straight to <code>vllm-mlx serve</code> and it will fetch into the HF cache automatically — but downloading to a known <code>--local-dir</code> makes the launchd service and disk management cleaner.</p></div>
+
+<!-- ============================================================= -->
+<h2 id="p4"><span class="num">06</span>Phase 4 — Launch &amp; smoke-test</h2>
+<p>Generate a server API key once (any random string) and keep it — every client will send it as a Bearer token.</p>
+<div class="codewrap"><pre><code><span class="cmt"># Make a key and stash it</span>
+echo "LLM_API_KEY=$(openssl rand -hex 24)" &gt;&gt; ~/.llm-env
+source ~/.llm-env
+echo "$LLM_API_KEY"</code></pre></div>
+
+<h3>4.1 — Start the workhorse</h3>
+<div class="codewrap"><pre><code>vllm-mlx serve ~/models/Qwen3.6-35B-A3B-8bit \
+  --host 0.0.0.0 --port 8000 \
+  --continuous-batching \
+  --max-num-seqs 8 \
+  --use-paged-cache \
+  --enable-auto-tool-choice \
+  --tool-call-parser qwen \
+  --api-key "$LLM_API_KEY"</code></pre></div>
+<div class="note"><span class="lbl acc">flag notes (verified against the vllm-mlx CLI reference)</span>
+<ul style="margin:6px 0">
+  <li><code>--host 0.0.0.0</code> — listen on the LAN (default is localhost-only).</li>
+  <li><code>--continuous-batching</code> + <code>--max-num-seqs 8</code> — handle several clients at once (Hermes + HA + a sim). 8 is a sane start; the default is 256 but real concurrency is memory-bound.</li>
+  <li><code>--enable-auto-tool-choice --tool-call-parser qwen</code> — <strong>required</strong> for agent tool-calling. (The Qwen card calls the parser <code>qwen3_coder</code>; vllm-mlx exposes it as <code>qwen</code> — confirm the exact token in <code>--help</code>. For a GLM standby, use <code>--tool-call-parser glm47</code>.)</li>
+  <li><code>--api-key</code> — clients must send <code>Authorization: Bearer &lt;KEY&gt;</code>.</li>
+  <li><strong>Context window:</strong> the CLI's <code>--max-tokens</code>/<code>--max-request-tokens</code> (default 32768) cap <em>output</em> tokens, not the context window. The served context defaults to the model's native length (262k for Qwen3.6). Confirm with <code>--help</code> whether your version needs an explicit max-context flag, and bump <code>--max-request-tokens</code> if you want long single replies. <span class="conf">Conf(6/10) on context-flag specifics — version-dependent.</span></li>
+</ul></div>
+
+<h3>4.2 — Test from the Mac, then from another machine</h3>
+<div class="codewrap"><pre><code><span class="cmt"># Is the model loaded?</span>
+curl -s http://localhost:8000/v1/models -H "Authorization: Bearer $LLM_API_KEY" | jq .
+
+<span class="cmt"># A real completion (run this from your Arch box, swap in the Mac's IP)</span>
+curl -s http://10.0.0.60:8000/v1/chat/completions \
+  -H "Authorization: Bearer &lt;YOUR_KEY&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"Qwen3.6-35B-A3B-8bit","messages":[{"role":"user","content":"Say hi in 5 words."}]}' | jq .</code></pre></div>
+<div class="note good"><span class="lbl good">checkpoint</span><p>If the second curl returns text <strong>from another machine on your LAN</strong>, your server is live and reachable. That's the milestone — everything after this is just pointing clients at it.</p></div>
+
+<details>
+<summary>Verify tool-calling actually works (it's the thing all your workloads depend on)</summary>
+<div class="detbody">
+<p>A model that emits tool calls as plain text instead of structured calls will silently break Hermes and HA. Test it:</p>
+<div class="codewrap"><pre><code>curl -s http://10.0.0.60:8000/v1/chat/completions \
+  -H "Authorization: Bearer &lt;YOUR_KEY&gt;" -H "Content-Type: application/json" \
+  -d '{
+    "model":"Qwen3.6-35B-A3B-8bit",
+    "messages":[{"role":"user","content":"What is the weather in Denver?"}],
+    "tools":[{"type":"function","function":{
+      "name":"get_weather",
+      "description":"Get weather for a city",
+      "parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}}],
+    "tool_choice":"auto"
+  }' | jq '.choices[0].message.tool_calls'</code></pre></div>
+<p>You want a structured <code>tool_calls</code> array with <code>get_weather</code> and <code>{"city":"Denver"}</code> — not a chunk of JSON buried in <code>.content</code>. If it's in content, your tool-parser flag is wrong/missing.</p>
+</div>
+</details>
+
+<!-- ============================================================= -->
+<h2 id="p5"><span class="num">07</span>Phase 5 — Run 24/7 + VRAM tuning</h2>
+
+<h3>5.1 — Raise the GPU memory ceiling (only needed for the big model)</h3>
+<p>macOS caps GPU-usable memory at ~75% of RAM (~192&nbsp;GB on your 256&nbsp;GB box). The 38&nbsp;GB workhorse doesn't care. The 200&nbsp;GB standby <strong>exceeds that cap</strong>, so you must raise it. Leave a buffer for the OS — target ~224&nbsp;GB.</p>
+<div class="codewrap"><pre><code><span class="cmt"># 224 GB = 224 * 1024 = 229376 MB. Resets on reboot (default 0 = "use 75%").</span>
+sudo sysctl iogpu.wired_limit_mb=229376</code></pre></div>
+<div class="note warn"><span class="lbl warn">watch the memory pressure</span><p>Pushing toward 100% can wedge the machine if macOS suddenly needs RAM. Keep <strong>Activity Monitor → Memory</strong> open the first few big-model runs: green is fine, red/swapping means dial it back. Many people leave 16–32&nbsp;GB for the OS. <span class="conf">Conf(8/10)</span></p></div>
+
+<details>
+<summary>Persist the VRAM limit across reboots (LaunchDaemon)</summary>
+<div class="detbody">
+<p>Create <code>/Library/LaunchDaemons/com.local.vram.plist</code>:</p>
+<div class="codewrap"><pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"&gt;
+&lt;plist version="1.0"&gt;&lt;dict&gt;
+  &lt;key&gt;Label&lt;/key&gt;&lt;string&gt;com.local.vram&lt;/string&gt;
+  &lt;key&gt;RunAtLoad&lt;/key&gt;&lt;true/&gt;
+  &lt;key&gt;ProgramArguments&lt;/key&gt;
+  &lt;array&gt;
+    &lt;string&gt;/usr/sbin/sysctl&lt;/string&gt;
+    &lt;string&gt;iogpu.wired_limit_mb=229376&lt;/string&gt;
+  &lt;/array&gt;
+&lt;/dict&gt;&lt;/plist&gt;</code></pre></div>
+<div class="codewrap"><pre><code>sudo chown root:wheel /Library/LaunchDaemons/com.local.vram.plist
+sudo launchctl load -w /Library/LaunchDaemons/com.local.vram.plist</code></pre></div>
+<p>Tip: you can leave this at 229376 permanently — when only the 38&nbsp;GB workhorse is loaded, the higher ceiling does no harm.</p>
+</div>
+</details>
+
+<h3>5.2 — Run the server as a service (survives logout/crash/reboot)</h3>
+<p>Use a <strong>LaunchAgent</strong> (runs in your GUI login session — important for full GPU access). Create <code>~/Library/LaunchAgents/com.local.llm.plist</code>:</p>
+<div class="codewrap"><pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"&gt;
+&lt;plist version="1.0"&gt;&lt;dict&gt;
+  &lt;key&gt;Label&lt;/key&gt;&lt;string&gt;com.local.llm&lt;/string&gt;
+  &lt;key&gt;RunAtLoad&lt;/key&gt;&lt;true/&gt;
+  &lt;key&gt;KeepAlive&lt;/key&gt;&lt;true/&gt;
+  &lt;key&gt;EnvironmentVariables&lt;/key&gt;
+  &lt;dict&gt;&lt;key&gt;LLM_API_KEY&lt;/key&gt;&lt;string&gt;PASTE_YOUR_KEY_HERE&lt;/string&gt;&lt;/dict&gt;
+  &lt;key&gt;ProgramArguments&lt;/key&gt;
+  &lt;array&gt;
+    &lt;string&gt;/Users/YOURNAME/.local/bin/vllm-mlx&lt;/string&gt;
+    &lt;string&gt;serve&lt;/string&gt;
+    &lt;string&gt;/Users/YOURNAME/models/Qwen3.6-35B-A3B-8bit&lt;/string&gt;
+    &lt;string&gt;--host&lt;/string&gt;&lt;string&gt;0.0.0.0&lt;/string&gt;
+    &lt;string&gt;--port&lt;/string&gt;&lt;string&gt;8000&lt;/string&gt;
+    &lt;string&gt;--continuous-batching&lt;/string&gt;
+    &lt;string&gt;--max-num-seqs&lt;/string&gt;&lt;string&gt;8&lt;/string&gt;
+    &lt;string&gt;--use-paged-cache&lt;/string&gt;
+    &lt;string&gt;--enable-auto-tool-choice&lt;/string&gt;
+    &lt;string&gt;--tool-call-parser&lt;/string&gt;&lt;string&gt;qwen&lt;/string&gt;
+    &lt;string&gt;--api-key&lt;/string&gt;&lt;string&gt;PASTE_YOUR_KEY_HERE&lt;/string&gt;
+  &lt;/array&gt;
+  &lt;key&gt;StandardOutPath&lt;/key&gt;&lt;string&gt;/Users/YOURNAME/Library/Logs/llm.log&lt;/string&gt;
+  &lt;key&gt;StandardErrorPath&lt;/key&gt;&lt;string&gt;/Users/YOURNAME/Library/Logs/llm.err&lt;/string&gt;
+&lt;/dict&gt;&lt;/plist&gt;</code></pre></div>
+<div class="codewrap"><pre><code><span class="cmt"># Replace YOURNAME everywhere. Find the real binary path with:  which vllm-mlx</span>
+launchctl load -w ~/Library/LaunchAgents/com.local.llm.plist
+<span class="cmt"># Watch it boot</span>
+tail -f ~/Library/Logs/llm.err</code></pre></div>
+
+<!-- ============================================================= -->
+<h2 id="p6"><span class="num">08</span>Phase 6 — The two-model strategy</h2>
+<div class="note bad"><span class="lbl bad">the memory math</span><p>The 38&nbsp;GB workhorse and the ~200&nbsp;GB standby <strong>cannot both be resident</strong> on 256&nbsp;GB (38 + 200 + KV + OS &gt; 256). They are mutually exclusive. So: the workhorse runs always; the standby is a <em>swap</em> — bring it up only when you need deep reasoning, then go back.</p></div>
+
+<h3>Option A — simple swap scripts (recommended, predictable)</h3>
+<p>Two scripts: <code>llm-deep</code> stops the workhorse and starts the 397B; <code>llm-fast</code> reverses it. Put them in <code>~/bin</code> and <code>chmod +x</code>.</p>
+<div class="codewrap"><pre><code><span class="cmt"># ~/bin/llm-deep  — switch to the heavyweight</span>
+#!/bin/zsh
+launchctl unload ~/Library/LaunchAgents/com.local.llm.plist   <span class="cmt"># stop workhorse</span>
+sudo sysctl iogpu.wired_limit_mb=229376                       <span class="cmt"># ensure headroom</span>
+source ~/.llm-env
+vllm-mlx serve ~/models/Qwen3.5-397B-A17B-nvfp4 \
+  --host 0.0.0.0 --port 8000 \
+  --enable-auto-tool-choice --tool-call-parser qwen \
+  --api-key "$LLM_API_KEY"</code></pre></div>
+<div class="codewrap"><pre><code><span class="cmt"># ~/bin/llm-fast  — back to the everyday workhorse</span>
+#!/bin/zsh
+pkill -f "Qwen3.5-397B"                                        <span class="cmt"># stop heavyweight</span>
+launchctl load -w ~/Library/LaunchAgents/com.local.llm.plist  <span class="cmt"># restart workhorse</span></code></pre></div>
+<p>Because both serve on <strong>:8000</strong> with the same key, your clients don't change — they just get a smarter (slower) brain while <code>llm-deep</code> is running.</p>
+
+<details>
+<summary>Option B — vllm-mlx multi-model registry (one config, route by model name)</summary>
+<div class="detbody">
+<p>vllm-mlx supports <code>--models-config &lt;yaml&gt;</code> for registry-backed multi-model serving (with lazy load). If its registry can lazily load/unload to respect the memory ceiling, you could register both models and select per-request via the <code>"model"</code> field — no swap scripts. This is the elegant path <strong>if</strong> the registry evicts the resident model before loading the next (otherwise you OOM). Check the project's Multi-Model Serving guide and test with the 397B before trusting it. <span class="conf">Conf(5/10) it handles eviction cleanly on 256&nbsp;GB — verify.</span></p>
+</div>
+</details>
+
+<details>
+<summary>Option C — coexisting mid-tier (no swapping at all)</summary>
+<div class="detbody">
+<p>If swapping annoys you, skip the 397B and run a model that <em>fits alongside</em> the workhorse: <code>Qwen3.5-122B-A10B</code> at 4-bit (~65&nbsp;GB) on a second port (e.g. <code>:8001</code>). Total ~105&nbsp;GB — comfortable, both always-on. You give up the very top of the intelligence range but gain a permanently-available "smarter" option and zero operational friction. A second LaunchAgent (copy the Phase-5 plist, change Label/port/model) runs it.</p>
+</div>
+</details>
+
+<!-- ============================================================= -->
+<h2 id="p7"><span class="num">09</span>Phase 7 — Connect Hermes</h2>
+<p>Hermes (Nous Research's self-improving agent) talks to <strong>any OpenAI-compatible endpoint</strong>. Two hard requirements it enforces: the server must report <strong>≥64k context</strong> (Qwen3.6's 262k satisfies this), and <strong>tool-calling must be enabled</strong> (Phase&nbsp;4 did that).</p>
+<div class="codewrap"><pre><code><span class="cmt"># Install Hermes (on whatever machine you want to run the agent from — e.g. your Arch box)</span>
+curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
+
+<span class="cmt"># Point it at your Mac. Interactive:</span>
+hermes model     <span class="cmt"># → choose "Custom endpoint (self-hosted / vLLM / etc.)"</span>
+                 <span class="cmt"># base URL: http://10.0.0.60:8000/v1</span>
+                 <span class="cmt"># API key:  &lt;YOUR_KEY&gt;</span>
+                 <span class="cmt"># model:    Qwen3.6-35B-A3B-8bit</span></code></pre></div>
+<p>Or write it directly to <code>~/.hermes/config.yaml</code>:</p>
+<div class="codewrap"><pre><code>model:
+  default: Qwen3.6-35B-A3B-8bit
+  provider: custom
+  base_url: http://10.0.0.60:8000/v1
+  api_key: YOUR_KEY
+  context_length: 64000        <span class="cmt"># REQUIRED — Hermes rejects servers reporting &lt; 64k</span></code></pre></div>
+<div class="note"><span class="lbl acc">nice touch</span><p>Hermes also supports <strong>fallback providers</strong>. You can list your local model as default and (say) an OpenRouter/Anthropic model as the fallback, so if the Mac is mid-swap (running <code>llm-deep</code>) or offline, Hermes degrades gracefully instead of erroring.</p></div>
+
+<!-- ============================================================= -->
+<h2 id="p8"><span class="num">10</span>Phase 8 — Connect Home Assistant <span style="font-size:.7em;color:var(--ink2)">(secondary)</span></h2>
+<div class="note bad"><span class="lbl bad">gotcha</span><p>Home Assistant's <strong>built-in</strong> "OpenAI Conversation" integration only talks to the real OpenAI API — it will <strong>not</strong> accept a custom base URL. You need a community component that exposes a Base&nbsp;URL field. <span class="conf">Conf(8/10) — verify against current HA, this has been a moving target.</span></p></div>
+<p>Use <strong>Extended OpenAI Conversation</strong> (it adds device-control function-calling on top of a configurable endpoint), installed via HACS:</p>
+<ol>
+  <li>HACS → Integrations → search <strong>"Extended OpenAI Conversation"</strong> → install → restart HA.</li>
+  <li>Settings → Devices &amp; Services → Add Integration → Extended OpenAI Conversation.</li>
+  <li>Configure:
+    <ul>
+      <li><strong>Base Url:</strong> <code>http://10.0.0.60:8000/v1</code></li>
+      <li><strong>API Key:</strong> <code>&lt;YOUR_KEY&gt;</code></li>
+      <li><strong>Model:</strong> <code>Qwen3.6-35B-A3B-8bit</code></li>
+    </ul>
+  </li>
+  <li>Settings → Voice Assistants → set the conversation agent to it, and <strong>expose</strong> only the entities you want it to control.</li>
+</ol>
+<div class="note"><span class="lbl">alternatives</span><p>If you prefer something purpose-built for local servers: <a href="https://github.com/skye-harris/hass_local_openai_llm">hass_local_openai_llm</a> (made for llamacpp/vLLM-style backends) or <a href="https://github.com/michelle-avery/openai-compatible-conversation">openai-compatible-conversation</a> (HA's built-in agent with a base-URL field added). For snappy voice you may eventually point HA at a small dedicated model on a second port so it never waits behind a long agent request.</p></div>
+
+<!-- ============================================================= -->
+<h2 id="p9"><span class="num">11</span>Phase 9 — Security &amp; remote access</h2>
+<ul>
+  <li><strong>Keep the API key.</strong> You bound to <code>0.0.0.0</code>, so anything on your LAN can reach :8000 — the Bearer key is what stops that being open season.</li>
+  <li><strong>Firewall to the LAN.</strong> Don't port-forward :8000 to the internet. If you want to reach it off-network, use <strong>Tailscale</strong> (<code>brew install --cask tailscale</code>) and point clients at the Mac's tailnet IP — encrypted, no open ports. <span class="conf">Conf(8/10) this is the clean option for your remote-claude workflow.</span></li>
+  <li><strong>macOS firewall:</strong> System Settings → Network → Firewall on, allow incoming for the server binary (or rely on your network firewall since it's LAN-only).</li>
+</ul>
+
+<!-- ============================================================= -->
+<h2 id="diag"><span class="num">12</span>Claude Code on the Mac (for diagnosis)</h2>
+<p>You mentioned installing Claude on the Mac for hands-on debugging — good idea for a machine you're unfamiliar with.</p>
+<div class="codewrap"><pre><code>brew install node           <span class="cmt"># Claude Code needs Node</span>
+npm install -g @anthropic-ai/claude-code
+claude                      <span class="cmt"># first run walks you through auth</span></code></pre></div>
+<p>Then from the Mac you can have it read <code>~/Library/Logs/llm.err</code>, run <code>vllm-mlx serve --help</code>, check <code>Activity Monitor</code>-style stats via <code>sudo powermetrics</code>, and iterate on the launch flags with you.</p>
+
+<!-- ============================================================= -->
+<h2 id="trouble"><span class="num">13</span>Troubleshooting</h2>
+<details>
+<summary>Server starts but a remote machine can't reach it</summary>
+<div class="detbody"><ul>
+  <li>Confirm <code>--host 0.0.0.0</code> (not the default localhost). <code>curl localhost:8000</code> working but remote failing = this.</li>
+  <li>macOS firewall blocking the binary — allow it, or test with the firewall off briefly.</li>
+  <li>Wrong IP — <code>ipconfig getifaddr en0</code> (Ethernet) or <code>en1</code> (Wi-Fi) on the Mac.</li>
+</ul></div>
+</details>
+<details>
+<summary>Tool calls come back as text in <code>.content</code>, not structured <code>tool_calls</code></summary>
+<div class="detbody"><p>The <code>--enable-auto-tool-choice</code> and/or <code>--tool-call-parser</code> flag is missing or wrong for the model family. Run <code>vllm-mlx serve --help</code>, find the exact parser token for Qwen3.6 (likely <code>qwen</code>), restart. This is the #1 cause of "Hermes connects but agents do nothing useful."</p></div>
+</details>
+<details>
+<summary>Machine gets sluggish / beachballs when loading the 397B</summary>
+<div class="detbody"><p>You're near the memory ceiling. Make sure the workhorse is actually stopped before <code>llm-deep</code> (Option A handles this), confirm <code>iogpu.wired_limit_mb</code> is raised, and watch Activity Monitor → Memory. If it goes red, the model + KV cache + OS exceed RAM — drop to a lower quant of the standby or shorten the context.</p></div>
+</details>
+<details>
+<summary>First token takes minutes on a long prompt</summary>
+<div class="detbody"><p>Expected on Apple Silicon — that's the prefill cost from §01, not a bug. Mitigations: keep prompts as short as the task allows, lean on vllm-mlx's <strong>prefix caching</strong> (reuses processed prefixes across turns), and use the small workhorse rather than the 397B for anything long-context. There's no flag that makes Apple prefill fast on an M3.</p></div>
+</details>
+<details>
+<summary>vllm-mlx won't load the large MoE repo</summary>
+<div class="detbody"><p>Check the version (<code>vllm-mlx --version</code>) and the project's issues for that model. Workarounds: update (<code>uv tool upgrade vllm-mlx</code>), try the <code>--moe-top-k</code> path per its docs, or serve that specific model via the LM Studio fallback while keeping the workhorse on vllm-mlx (different port).</p></div>
+</details>
+
+<!-- ============================================================= -->
+<h2 id="refs"><span class="num">14</span>Sources</h2>
+<p style="font-size:.86rem; color:var(--ink2)">All accessed June 2026. Vendor benchmarks and version-specific flags should be re-verified before relying on them.</p>
+<ul style="font-size:.86rem">
+  <li>MLX vs llama.cpp/Ollama speed — <a href="https://contracollective.com/blog/llama-cpp-vs-mlx-ollama-vllm-apple-silicon-2026">Contra Collective</a>, <a href="https://willitrunai.com/blog/mlx-vs-ollama-apple-silicon-benchmarks">WillItRunAI</a></li>
+  <li>M3 Ultra systematic benchmarks (speed + TTFT vs context) — <a href="https://github.com/ml-explore/mlx/discussions/3209">ml-explore/mlx Discussion #3209</a></li>
+  <li>Qwen3.6-35B-A3B specs/benchmarks — <a href="https://huggingface.co/Qwen/Qwen3.6-35B-A3B">HF model card</a>; MLX builds: <a href="https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-8bit">8-bit</a></li>
+  <li>Qwen3.5-397B-A17B MLX — <a href="https://huggingface.co/mlx-community/Qwen3.5-397B-A17B-nvfp4">mlx-community nvfp4</a></li>
+  <li>DeepSeek/GLM/Kimi fit on Apple Silicon — <a href="https://www.hardware-corner.net/mac-studio-m3-ultra-deepseek-llamacpp/">Hardware Corner</a>, <a href="https://docs.unsloth.ai/models/glm-4.7">Unsloth GLM-4.7</a></li>
+  <li>vllm-mlx server (install, flags, batching, tool parsers, multi-model) — <a href="https://github.com/waybarrios/vllm-mlx">GitHub repo</a></li>
+  <li>mlx_lm.server concurrency bug — <a href="https://github.com/ml-explore/mlx-lm/issues/965">mlx-lm Issue #965</a></li>
+  <li>LM Studio headless (llmster) — <a href="https://lmstudio.ai/docs/developer/core/headless">LM Studio docs</a></li>
+  <li>VRAM limit (<code>iogpu.wired_limit_mb</code>) + persistence — <a href="https://blog.peddals.com/en/fine-tune-vram-size-of-mac-for-llm/">Peddals</a>, <a href="https://github.com/ivanopcode/devnote-override-macos-metal-vram-cap">devnote</a></li>
+  <li>Hermes Agent — <a href="https://hermes-agent.nousresearch.com/docs/">docs</a>, <a href="https://hermes-agent.nousresearch.com/docs/integrations/providers">providers/config</a></li>
+  <li>Home Assistant OpenAI-compatible — <a href="https://github.com/jekalmin/extended_openai_conversation">Extended OpenAI Conversation</a>, <a href="https://github.com/skye-harris/hass_local_openai_llm">hass_local_openai_llm</a></li>
+</ul>
+
+<div class="footer">
+  <hr>
+  <p>Runbook generated with Claude Code · the order is deliberate: get the workhorse serving and reachable (Phases 1–4) before touching the 397B, services, Hermes, or HA. Each phase has a checkpoint. When in doubt about a flag, <code>vllm-mlx serve --help</code> on your installed version beats any guide.</p>
+</div>
+
+</div>
+
+<script>
+/* Progressive enhancement only — content is fully usable without JS (important for iOS local files).
+   ES5-style: var, function(){}, string concatenation, no template literals / arrow fns. */
+(function(){
+  var pres = document.querySelectorAll('.codewrap');
+  for (var i = 0; i < pres.length; i++) {
+    (function(wrap){
+      var btn = document.createElement('button');
+      btn.className = 'copybtn';
+      btn.type = 'button';
+      btn.textContent = 'copy';
+      var doCopy = function(){
+        var code = wrap.querySelector('pre');
+        var txt = code ? code.innerText : '';
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt);
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = txt; document.body.appendChild(ta); ta.select();
+            document.execCommand('copy'); document.body.removeChild(ta);
+          }
+          btn.textContent = 'copied';
+          setTimeout(function(){ btn.textContent = 'copy'; }, 1200);
+        } catch (e) { btn.textContent = 'select+copy'; }
+      };
+      btn.addEventListener('click', doCopy, false);
+      btn.addEventListener('touchend', function(ev){ ev.preventDefault(); doCopy(); }, {passive:false});
+      wrap.appendChild(btn);
+    })(pres[i]);
+  }
+})();
+</script>
+</body>
+</html>
